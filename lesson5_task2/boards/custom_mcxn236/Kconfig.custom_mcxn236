@@ -1,0 +1,2 @@
+config BOARD_CUSTOM_MCXN236
+select SOC_MCXN236
