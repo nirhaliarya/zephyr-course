@@ -1,0 +1,11 @@
+description: Simple on-board LED wrapped as a Zephyr sensor
+
+compatible: "custom,led-sensor"
+
+include: sensor-device.yaml
+
+properties:
+  led-gpios:
+    type: phandle-array
+    required: true
+    description: GPIO connected to the LED

@@ -1,0 +1,3 @@
+source "Kconfig.zephyr"
+
+rsource "drivers/sensor/led_sensor/Kconfig"
