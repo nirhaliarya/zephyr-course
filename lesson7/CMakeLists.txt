@@ -3,5 +3,6 @@ list(APPEND DTS_ROOT ${CMAKE_CURRENT_SOURCE_DIR})
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(lesson7_sensor_shell)
 
+target_include_directories(app PRIVATE drivers/sensor/led_sensor)
 target_sources(app PRIVATE src/main.c)
 add_subdirectory(drivers/sensor/led_sensor)

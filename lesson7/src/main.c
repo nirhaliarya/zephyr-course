@@ -1,7 +1,10 @@
+#include <stdlib.h>
+#include <errno.h>
 #include <zephyr/kernel.h>
 #include <zephyr/device.h>
 #include <zephyr/drivers/sensor.h>
 #include <zephyr/shell/shell.h>
+#include "led_sensor.h"
 
 static const struct device *const led_dev = DEVICE_DT_GET(DT_NODELABEL(led_sensor0));
 
@@ -21,7 +24,7 @@ static int cmd_sensor_fetch(const struct shell *sh, size_t argc, char **argv)
         return ret;
     }
 
-    shell_print(sh, "fetch: LED turned ON");
+    shell_print(sh, "fetch: called sensor_sample_fetch()");
     return 0;
 }
 
@@ -42,7 +45,7 @@ static int cmd_sensor_read(const struct shell *sh, size_t argc, char **argv)
         return ret;
     }
 
-    shell_print(sh, "read: val1=%d, val2=%d (LED turned OFF)", val.val1, val.val2);
+    shell_print(sh, "read: val1=%d, val2=%d", val.val1, val.val2);
     return 0;
 }
 
@@ -56,10 +59,42 @@ static int cmd_sensor_info(const struct shell *sh, size_t argc, char **argv)
     return 0;
 }
 
+static int cmd_sensor_set(const struct shell *sh, size_t argc, char **argv)
+{
+    if (argc != 2) {
+        shell_error(sh, "Usage: sensorroot set <0|1>");
+        return -EINVAL;
+    }
+
+    char *endptr = NULL;
+    errno = 0;
+    long val = strtol(argv[1], &endptr, 10);
+
+    if (errno != 0 || endptr == argv[1] || *endptr != '\0') {
+        shell_error(sh, "Invalid argument '%s'. Expected 0 or 1.", argv[1]);
+        return -EINVAL;
+    }
+
+    if (val < 0 || val > 1) {
+        shell_error(sh, "Value %ld out of range. Expected 0 (normal) or 1 (inverted).", val);
+        return -ERANGE;
+    }
+
+    int ret = led_sensor_set_invert(led_dev, val == 1);
+    if (ret != 0) {
+        shell_error(sh, "Failed to set invert: %d", ret);
+        return ret;
+    }
+
+    shell_print(sh, "invert set to %ld", val);
+    return 0;
+}
+
 SHELL_STATIC_SUBCMD_SET_CREATE(sub_sensorroot,
-    SHELL_CMD(fetch, NULL, "Call sensor_sample_fetch() (turns LED ON)", cmd_sensor_fetch),
-    SHELL_CMD(read, NULL, "Call sensor_channel_get() and print result (turns LED OFF)", cmd_sensor_read),
+    SHELL_CMD(fetch, NULL, "Call sensor_sample_fetch()", cmd_sensor_fetch),
+    SHELL_CMD(read, NULL, "Call sensor_channel_get() and print result", cmd_sensor_read),
     SHELL_CMD(info, NULL, "Print device name and ready state", cmd_sensor_info),
+    SHELL_CMD_ARG(set, NULL, "Set invert mode: <0|1>", cmd_sensor_set, 2, 0),
     SHELL_SUBCMD_SET_END
 );
 

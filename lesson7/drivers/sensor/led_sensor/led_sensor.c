@@ -4,6 +4,7 @@
 #include <zephyr/drivers/gpio.h>
 #include <zephyr/drivers/sensor.h>
 #include <zephyr/logging/log.h>
+#include "led_sensor.h"
 
 LOG_MODULE_REGISTER(led_sensor, CONFIG_SENSOR_LOG_LEVEL);
 
@@ -13,6 +14,7 @@ struct led_sensor_config {
 
 struct led_sensor_data {
     int state;
+    bool invert;
 };
 
 static int led_sensor_sample_fetch(const struct device *dev, enum sensor_channel chan)
@@ -23,7 +25,8 @@ static int led_sensor_sample_fetch(const struct device *dev, enum sensor_channel
     ARG_UNUSED(chan);
 
     data->state = 1;
-    return gpio_pin_set_dt(&cfg->led, 1); /* Turn LED ON */
+    int pin_val = data->invert ? 0 : 1;
+    return gpio_pin_set_dt(&cfg->led, pin_val);
 }
 
 static int led_sensor_channel_get(const struct device *dev, enum sensor_channel chan,
@@ -40,12 +43,29 @@ static int led_sensor_channel_get(const struct device *dev, enum sensor_channel 
     }
 
     data->state = 0;
-    return gpio_pin_set_dt(&cfg->led, 0); /* Turn LED OFF */
+    int pin_val = data->invert ? 1 : 0;
+    return gpio_pin_set_dt(&cfg->led, pin_val);
+}
+
+int led_sensor_set_invert(const struct device *dev, bool invert)
+{
+    if (dev == NULL) {
+        return -EINVAL;
+    }
+
+    struct led_sensor_data *data = dev->data;
+    data->invert = invert;
+    LOG_INF("LED sensor invert set to %s", invert ? "true" : "false");
+    return 0;
 }
 
 static int led_sensor_init(const struct device *dev)
 {
     const struct led_sensor_config *cfg = dev->config;
+    struct led_sensor_data *data = dev->data;
+
+    data->state = 0;
+    data->invert = false;
 
     if (!gpio_is_ready_dt(&cfg->led)) {
         LOG_ERR("LED GPIO device not ready");
