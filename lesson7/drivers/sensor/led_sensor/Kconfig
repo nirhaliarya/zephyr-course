@@ -1,0 +1,8 @@
+config LED_SENSOR
+    bool "Custom LED Sensor Driver"
+    default y
+    depends on DT_HAS_CUSTOM_LED_SENSOR_ENABLED
+    select GPIO
+    help
+      Enable the custom sensor driver that toggles an on-board LED
+      on sample_fetch (ON) and channel_get (OFF).
